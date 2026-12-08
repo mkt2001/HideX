@@ -1,9 +1,5 @@
 name: Build APK from ZIP
 
-# Put this file at  .github/workflows/build-apk-from-zip.yml
-# and upload HideX-Android-Project.zip (or any single .zip) to the repo root.
-# Every push that touches a .zip file unzips it, builds the APKs and publishes a GitHub Release.
-
 on:
   push:
     paths:
@@ -42,13 +38,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
+      - name: Prepare Android SDK (preinstalled on runner)
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM=$(find "$ANDROID_HOME" -name sdkmanager -type f | head -n 1); fi
+          echo "Using $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0" || true
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -89,8 +86,8 @@ jobs:
           name: HIDE X build ${{ github.run_number }}
           body: |
             Automatic build from the uploaded project zip.
-            - `HIDE-X-release.apk` is the one to install (signed with the debug key, fine for personal use).
-            - `HIDE-X-debug.apk` is the debug build.
+            - HIDE-X-release.apk is the one to install (signed with the debug key, fine for personal use).
+            - HIDE-X-debug.apk is the debug build.
           files: |
             dist/HIDE-X-release.apk
             dist/HIDE-X-debug.apk
